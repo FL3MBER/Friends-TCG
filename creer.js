@@ -88,4 +88,4 @@ function saveFam(){const f=FE;if(!f.name.trim())return toast("Donne un nom à la
 function delFam(id){if(!confirm("Supprimer cette famille ? Les cartes sont conservées, sans famille."))return;S.fam=S.fam.filter(f=>f.id!=id);S.cards.concat(S.pend).forEach(c=>{if(c.fam==id)c.fam=""});if(D.fam==id)D.fam="";if(F.f==id)F.f="all";draw()}
 
 VIEW=()=>view=="card"?seg()+vCard()+fab():view=="booster"?seg()+vBoo()+fab():vHub();
-AFTER=()=>{FX=0;if(view=="booster"){bsum();wpct()}};draw();
+AFTER=()=>{document.body.classList.toggle("noscroll",view=="hub");FX=0;if(view=="booster"){bsum();wpct()}};draw();

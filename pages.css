@@ -1,0 +1,19 @@
+/* Pages « écran de jeu » : pas de défilement vertical (hors Collection) */
+body.noscroll{display:flex;flex-direction:column;height:100dvh;min-height:0;overflow:hidden}
+body.noscroll main{flex:1;min-height:0;width:100%;box-sizing:border-box;display:flex;flex-direction:column;padding-bottom:calc(var(--nav-h) + var(--safe-b) + 10px)}
+body.noscroll main>.sec{flex:1;min-height:0;display:flex;flex-direction:column}
+body.noscroll .hero{margin:0 0 8px}
+body.noscroll .hero small{display:none}
+body.noscroll .hub{flex:1;min-height:0;grid-template-columns:1fr;grid-template-rows:1fr 1fr;gap:12px;margin:0}
+body.noscroll .hubsum{display:none}
+body.noscroll .tile{min-height:0;padding:14px 16px;display:grid;grid-template-columns:40% 1fr;grid-template-rows:1fr auto auto auto;column-gap:12px;align-content:center;border-radius:24px}
+body.noscroll .tile .tart,body.noscroll .tile .tart.tb{position:relative;left:auto;top:auto;margin:0;width:auto;height:auto;min-height:0;grid-row:1/5;grid-column:1;transform:none;display:grid;place-items:center}
+body.noscroll .tile .tart .dc{width:min(24vw,84px)}
+body.noscroll .tile .tart:not(.tb){display:block}
+body.noscroll .tile .tart:not(.tb) .dc{position:absolute}
+body.noscroll .tile .tt,body.noscroll .tile p,body.noscroll .tile .btn{grid-column:2}
+body.noscroll .tile .tt{font-size:clamp(20px,6vw,28px);align-self:end}
+body.noscroll .tile p{font-size:clamp(12px,3.4vw,14px);align-self:center}
+body.noscroll .tile .btn{align-self:start;justify-self:start;min-height:44px}
+body.noscroll .tile .tart .pack3.s{--pw:min(22vw,92px)}
+@media (min-width:700px){body.noscroll .hub{grid-template-columns:1fr 1fr;grid-template-rows:1fr}body.noscroll .tile{grid-template-columns:1fr;grid-template-rows:1fr auto auto auto;text-align:center}body.noscroll .tile .tart,body.noscroll .tile .tt,body.noscroll .tile p,body.noscroll .tile .btn{grid-column:1;justify-self:center}body.noscroll .tile .tart{grid-row:1}}
