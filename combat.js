@@ -7,7 +7,7 @@ if(a.c.ab=="brulure"){d.hp-=5;L.push(`🔥 ${d.c.name} brûle (-5)`)}
 if(d.hp<=0)return;if(d.c.ab=="esquive"&&Math.random()<.2){L.push(`💨 ${d.c.name} esquive !`);return}
 const m=(TC[a.c.type]||{})[d.c.type]||1;let dm=Math.max(1,Math.round((a.atk*(.85+Math.random()*.3)-d.def*.5)*m));s=m>1?" Super efficace !":m<1?" Peu efficace…":"";if(a.c.ab=="crit"&&Math.random()<.25){dm*=2;s+=" CRITIQUE !"}if(d.sh){dm=Math.ceil(dm/2);d.sh=false;s+=" (bouclier)"}
 d.hp-=dm;if(a.c.ab=="vol"){a.hp=Math.min(a.max,a.hp+Math.round(dm/2))}L.push(`⚔ ${a.c.name} inflige ${dm} à ${d.c.name}${s}`)}
-function fight(){const A=mk(S.cards.find(c=>c.id==fsel[0])),B=mk(S.cards.find(c=>c.id==fsel[1])),steps=[];let[x,y]=A.atk+A.c.lvl>=B.atk+B.c.lvl?[A,B]:[B,A],t=0;
+function fight(){const A=mk(S.cards.find(c=>c.id==fsel[0])),B=mk(S.cards.find(c=>c.id==fsel[1])),steps=[];let[x,y]=A.atk>=B.atk?[A,B]:[B,A],t=0;
 steps.push({L:["Combat engagé !"],a:A.hp,b:B.hp});while(A.hp>0&&B.hp>0&&t++<60){const L=[];turn(x,y,L);if(y.hp>0)turn(y,x,L);steps.push({L,a:Math.max(0,A.hp),b:Math.max(0,B.hp),hit:L.length?1:0})}
 const w=A.hp>0?A:B;S.hf.push(`${A.c.name} vs ${B.c.name} → ${w.c.name}`);S.coins+=30;const mx=[A.max,B.max];
 $("#fight").innerHTML=`<div class="row" style="margin-top:16px"><div id="fa" style="width:170px">${card(A.c)}<div class="bar"><i id="ba" style="width:100%"></i></div><small id="ta"></small></div><div style="align-self:center;font-size:30px">⚡</div><div id="fb" style="width:170px">${card(B.c)}<div class="bar"><i id="bb" style="width:100%"></i></div><small id="tb"></small></div></div><div class="log panel" id="lg"></div><h2 id="win" style="text-align:center"></h2>`;
