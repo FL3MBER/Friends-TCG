@@ -9,7 +9,7 @@ const W=[55,28,11,4.5,1.3,.2];let BOOSTERS=[{n:"Multitype",p:80,k:4,e:"✦",c:"#
 let S;try{S=JSON.parse(localStorage.getItem("ftcg"))}catch(e){}
 if(!S||!S.cards)S={coins:500,cards:[],own:{},pend:[],hb:[],hf:[]};
 S.cards.concat(S.pend||[]).forEach(c=>{if(!c.type)c.type=Object.keys(TYPES)[((c.name||"").length+c.atk)%5]});
-S.fam=S.fam||[];S.cards.concat(S.pend||[]).forEach(c=>{delete c.lvl});S.pend=S.pend||[];S.cards.concat(S.pend).forEach(c=>{if(c.fam&&!S.fam.some(f=>f.id==c.fam))c.fam=""});S.boosters=S.boosters||[];S.sel=S.sel||0;if(!S.v2){S.cards=S.cards.filter(c=>!c.demo);S.v2=1}Object.keys(S.own).forEach(k=>{if(!S.cards.some(c=>c.id==k))delete S.own[k]});
+S.fam=S.fam||[];S.cards.concat(S.pend||[]).forEach(c=>{delete c.lvl});S.pend=S.pend||[];S.cards.concat(S.pend).forEach(c=>{if(c.fam&&!S.fam.some(f=>f.id==c.fam))c.fam=""});S.boosters=S.boosters||[];S.sel=Math.min(Math.max(0,S.sel|0),Math.max(0,S.boosters.length-1));if(!S.v2){S.cards=S.cards.filter(c=>!c.demo);S.v2=1}Object.keys(S.own).forEach(k=>{if(!S.cards.some(c=>c.id==k))delete S.own[k]});
 const save=()=>{try{localStorage.setItem("ftcg",JSON.stringify(S))}catch(e){alert("Stockage plein : supprime des photos.")}};
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rnd=n=>Math.floor(Math.random()*n);let bedit=null,bd={img:""},F={q:"",r:"all",t:"all",f:"all",s:"rarity",miss:0},fsel=[];
@@ -22,8 +22,21 @@ if(e.classList.contains("big")){const tm=ev=>{const t=ev.touches[0],b=e.getBound
 function zoom(id){const c=S.cards.find(x=>x.id==id);if(!c)return;$("#ov").innerHTML=`<div class="ov" onclick="this.remove()"><div style="text-align:center;color:#fff" class="flip">${card(c,{big:1})}<p>Exemplaires : <b>${S.own[c.id]||0}</b> · Puissance ${power(c)}</p><button class="btn pri">Fermer</button></div></div>`;tilt($("#ov"))}
 
 // ---- Boosters : fonctions partagées (page Boosters + Atelier)
+/* ---- Illustrations des boosters : vrais fichiers PNG (Blob) dans IndexedDB, jamais en Base64 dans le JSON ---- */
+const IMG={};
+const IDB={open(){return this.p||(this.p=new Promise((ok,ko)=>{if(!window.indexedDB)return ko(new Error("IndexedDB indisponible"));const r=indexedDB.open("ftcg-media",1);r.onupgradeneeded=()=>r.result.createObjectStore("img");r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}))},
+ async run(mode,fn){const db=await this.open();return new Promise((ok,ko)=>{const t=db.transaction("img",mode),q=fn(t.objectStore("img"));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>ko(t.error||new Error("Stockage refusé"))})},
+ put(k,v){return this.run("readwrite",s=>s.put(v,k))},get(k){return this.run("readonly",s=>s.get(k))},del(k){return this.run("readwrite",s=>s.delete(k))}};
+async function loadArt(){for(const b of S.boosters){if(!b.art||IMG[b.art])continue;try{const bl=await IDB.get(b.art);if(bl)IMG[b.art]=URL.createObjectURL(bl)}catch(e){console.warn("Illustration introuvable",b.art,e)}}}
+async function start(){try{await loadArt()}catch(e){console.warn(e)}draw()}
+/* Inclinaison 3D d'un paquet au doigt / à la souris */
+function tiltPack(e){if(!e)return;const mv=(x,y)=>{const r=e.getBoundingClientRect();e.style.setProperty("--ry",Math.max(-18,Math.min(18,((x-r.left)/r.width-.5)*30))+"deg");e.style.setProperty("--rx",Math.max(-14,Math.min(14,-((y-r.top)/r.height-.5)*24))+"deg")},rs=()=>{e.style.setProperty("--ry","0deg");e.style.setProperty("--rx","0deg")};e.onpointermove=ev=>mv(ev.clientX,ev.clientY);e.onpointerleave=rs;e.addEventListener("touchmove",ev=>mv(ev.touches[0].clientX,ev.touches[0].clientY),{passive:true});e.addEventListener("touchend",rs)}
+
 const pool=b=>S.cards.filter(c=>(!(b.cards||[]).length||b.cards.includes(c.id))&&(!(b.types||[]).length||b.types.includes(c.type))&&(!(b.rars||[]).length||b.rars.includes(c.rarity)));
-const packHTML=(b,id,cl)=>`<div class="pack3 ${cl||""}" ${id?`id="${id}"`:""} style="--c:${b.c||"#2ed0f0"}"><div class="ptop"><b>FRIENDS</b><i>TCG</i></div><div class="pimg" style="${b.img?`background-image:url(${b.img})`:""}">${b.img?"":"🎴"}</div><div class="pname"><small>BOOSTER</small>${esc(b.name)}</div><div class="foil"></div></div>`;
+// Paquet : illustration importée (.booster) → paquet 3D détouré ; sinon paquet dessiné (ancien format)
+const artURL=b=>b.artUrl||(b.art&&IMG[b.art])||"";
+const packHTML=(b,id,cl)=>{const a=artURL(b);return a?`<div class="pack3 artpk ${cl||""}" ${id?`id="${id}"`:""} style="--c:${b.c||"#2ed0f0"};--art:url('${a}')" role="img" aria-label="Booster ${esc(b.name)}"><div class="pa pa-b"></div><div class="pa pa-t"></div><div class="pshine"></div></div>`:packOld(b,id,cl)};
+const packOld=(b,id,cl)=>`<div class="pack3 ${cl||""}" ${id?`id="${id}"`:""} style="--c:${b.c||"#2ed0f0"}"><div class="ptop"><b>FRIENDS</b><i>TCG</i></div><div class="pimg" style="${b.img?`background-image:url(${b.img})`:""}">${b.img?"":"🎴"}</div><div class="pname"><small>BOOSTER</small>${esc(b.name)}</div><div class="foil"></div></div>`;
 const bw=b=>Array.isArray(b.w)&&b.w.length==R.length?b.w:DW;
 const wts=b=>{const P=pool(b);return bw(b).map((x,i)=>P.some(c=>c.rarity==i)?(+x||0):0)};
 function toast(m,err){const t=document.createElement("div");t.className="toast"+(err?" err":"");t.textContent=m;document.body.append(t);setTimeout(()=>t.classList.add("out"),2600);setTimeout(()=>t.remove(),3000)}
@@ -35,4 +48,4 @@ const famBar=()=>S.fam.length?`<div class="chips scroll"><button class="chip ${F
 function compress(f,max,cb,png){const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),cv=document.createElement("canvas");cv.width=im.width*k;cv.height=im.height*k;cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);cb(png?cv.toDataURL("image/png"):cv.toDataURL("image/jpeg",.75));URL.revokeObjectURL(u)};im.src=u}
 const PAGES=[["booster","Boosters","📦"],["collection","Collection","🗂"],["combat","Combats","⚔"],["creer-cartes","Atelier","🎨"]];
 let VIEW,AFTER;
-function draw(){const pg=document.body.dataset.page;$("#coins").textContent="🪙 "+S.coins;$("#nav").innerHTML=PAGES.map(p=>`<a href="${p[0]}.html" class="${pg==p[0]?"on":""}"><i>${p[2]}</i>${p[1]}</a>`).join("");const an=window._f1===undefined||window.ANIM;window._f1=1;window.ANIM=0;$("#m").innerHTML=`<div class="sec${an?"":" st"}">${VIEW()}</div>`;tilt($("#m"));$("#m").querySelectorAll(".card[data-id]").forEach(e=>{if(!e.closest("#fight,.mgr,#pvc,#pickg"))e.onclick=()=>zoom(e.dataset.id)});if(AFTER)AFTER();save()}
+function draw(){const pg=document.body.dataset.nav||document.body.dataset.page;$("#coins").textContent="🪙 "+S.coins;$("#nav").innerHTML=PAGES.map(p=>`<a href="${p[0]}.html" class="${pg==p[0]?"on":""}"><i>${p[2]}</i>${p[1]}</a>`).join("");const an=window._f1===undefined||window.ANIM;window._f1=1;window.ANIM=0;$("#m").innerHTML=`<div class="sec${an?"":" st"}">${VIEW()}</div>`;tilt($("#m"));$("#m").querySelectorAll(".card[data-id]").forEach(e=>{if(!e.closest("#fight,.mgr,#pvc,#pickg"))e.onclick=()=>zoom(e.dataset.id)});if(AFTER)AFTER();save()}

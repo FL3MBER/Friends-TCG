@@ -1,0 +1,32 @@
+// CONVERTISSEUR : image générée par une IA externe → fichier .booster (aucune IA n'est connectée au site)
+let CV={st:0,checks:[],err:"",an:null,res:null,url:"",name:"",desc:"",out:null,busy:0};
+const PROMPT="Illustration 3D d’un paquet de cartes à collectionner (booster) vu de face, légèrement incliné, emballage aluminium brillant avec reflets holographiques, bords supérieur et inférieur dentelés, grande illustration colorée au centre, nom du paquet en gros lettrage 3D en bas, style jeu mobile premium, éclairage studio doux. Le paquet seul, centré, entièrement visible, FOND TRANSPARENT (ou fond uni blanc), aucun autre objet, aucun texte autour. Format portrait 9:16.";
+function vConv(){const s=BF.SRC;return`<a class="back dark" href="creer-cartes.html?v=booster">‹ Retour à l’Atelier</a>
+<div class="shead q-cv"><span class="shi">✨</span><div><h2>Convertisseur de boosters</h2><small>Image IA → fichier <b>.booster</b> prêt à glisser dans l’Atelier</small></div></div>
+<ol class="stepper">${["Image source","Vérification","Fichier .booster"].map((l,i)=>`<li class="${CV.st>i?"done":CV.st==i?"on":""}"><b>${CV.st>i?"✓":i+1}</b>${l}</li>`).join("")}</ol>
+<div class="cvgrid"><div>
+<section class="step"><h3><b>1</b> Image source</h3>
+<div class="drop ${CV.url?"has":""} ${CV.err?"bad":""}" id="cvd" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');srcFile(event.dataTransfer.files[0])" onclick="$('#cvf').click()">${CV.busy?`<div class="spin"></div><b>Analyse en cours…</b>`:`<div class="ic">🖼</div><b>${CV.url?"Changer d’image":"Glisse l’image PNG générée par l’IA"}</b><span>ou touche pour la choisir · PNG, portrait, fond transparent</span>`}</div><input type="file" id="cvf" accept="image/png" hidden onchange="srcFile(this.files[0]);this.value=''">
+${CV.checks.length?`<ul class="chk2">${CV.checks.map(c=>`<li class="${c.ok?"ok":"ko"}"><i>${c.ok?"✓":"✕"}</i><span><b>${c.l}</b><small>${c.d}</small></span></li>`).join("")}</ul>`:""}
+${CV.err?`<div class="errbox">⚠ ${CV.err}</div>`:""}</section>
+<details class="step std"><summary>📐 Le standard des illustrations de booster</summary>
+<ul><li><b>Format source :</b> PNG uniquement (JPEG, WebP, captures… refusés)</li><li><b>Proportions :</b> portrait entre 1:2 et 3:4 — ex. 1024×1792, 1080×1920, 1024×1536</li><li><b>Résolution :</b> au moins ${s.minW}×${s.minH} px, au plus ${s.max} px de côté</li><li><b>Fond :</b> transparent (un fond uni est détouré automatiquement)</li><li><b>Contenu :</b> un seul paquet vertical, entier, au moins ${s.objHmin} px de haut</li><li><b>Fichier produit :</b> <code>.booster</code> = archive contenant <code>mimetype</code>, <code>booster.json</code> (métadonnées) et <code>illustration.png</code> (${BF.W}×${BF.H}, fond transparent), vérifiée par empreinte.</li></ul>
+<p><small>Prompt conseillé pour ton IA :</small></p><p class="prompt">${PROMPT}</p><button type="button" class="btn" onclick="navigator.clipboard&&navigator.clipboard.writeText(PROMPT).then(()=>toast('Prompt copié'),()=>toast('Copie impossible',1))">📋 Copier le prompt</button></details>
+</div><div>
+${CV.res?`<section class="step"><h3><b>2</b> Aperçu & informations</h3><div class="cvpv">${packHTML({name:CV.name||"Booster",c:CV.res.color,artUrl:CV.url},"cvpk")}</div>
+<div class="form"><label class="w">Nom du booster<input value="${esc(CV.name)}" maxlength="40" placeholder="ex. Soirée pyjama" oninput="CV.name=this.value;CV.out=null;outUI()"></label><label class="w">Description (facultatif)<textarea rows="2" maxlength="160" oninput="CV.desc=this.value;CV.out=null;outUI()">${esc(CV.desc)}</textarea></label></div>
+<small>Couleur d’ambiance détectée : <span class="swd" style="background:${CV.res.color}"></span> ${CV.res.color} · paquet ${CV.res.obj.w}×${CV.res.obj.h} px → ${BF.W}×${BF.H}${CV.an.bg=="uniform"?" · fond uni retiré":""}</small></section>
+<section class="step"><h3><b>3</b> Fichier .booster</h3><div id="cvout"></div></section>`:`<div class="cvwait"><div class="pack3 s ghost"><div class="ptop"><b>FRIENDS</b><i>TCG</i></div><div class="pimg">?</div></div><p>L’aperçu de ton booster apparaîtra ici.</p></div>`}
+</div></div>`}
+function outUI(){const e=$("#cvout");if(!e)return;if(!CV.out){e.innerHTML=`<button class="btn glow big" onclick="makeFile()" ${CV.name.trim()?"":"disabled"}>✨ Créer le fichier .booster</button>${CV.name.trim()?"":`<p><small>Donne un nom au booster.</small></p>`}`;return}
+ const o=CV.out;e.innerHTML=`<div class="okbox">✓ <b>${esc(o.file)}</b> prêt · ${kb(o.blob.size)} · id <code>${o.m.id}</code></div><div class="r2b"><a class="btn glow" href="${o.url}" download="${esc(o.file)}">⬇ Télécharger</a><button class="btn glow main" onclick="toAtelier()">🎴 Importer dans l’Atelier</button></div><p><small>Garde le fichier : tu pourras le réimporter plus tard (autre appareil, autre booster…).</small></p>`}
+async function srcFile(f){if(!f||CV.busy)return;if(CV.url)URL.revokeObjectURL(CV.url);CV={...CV,st:0,checks:[],err:"",an:null,res:null,url:"",out:null,busy:1};draw();
+ try{const an=await checkSource(f);CV.checks=an.checks;if(an.err){CV.err=an.err;return}CV.st=1;
+  const r=await prepare(an);CV.checks=CV.checks.concat(r.checks);if(r.err){CV.err=r.err;return}
+  CV.an=an;CV.res=r;CV.url=URL.createObjectURL(new Blob([r.png],{type:"image/png"}));CV.st=2;if(!CV.name)CV.name=(f.name||"").replace(/\.[^.]+$/,"").replace(/[-_]+/g," ").trim().slice(0,40);
+ }catch(e){console.error(e);CV.err="Conversion impossible : "+e.message}finally{CV.busy=0;draw()}}
+async function makeFile(){if(!CV.res||!CV.name.trim())return;try{const o=await buildBooster({png:CV.res.png,name:CV.name,desc:CV.desc,color:CV.res.color,src:{width:CV.an.sw,height:CV.an.sh,background:CV.an.bg=="uniform"?"fond uni retiré":"transparent"}});
+ // contrôle croisé : le fichier produit doit être relu sans erreur par l'importateur
+ await readBooster(new File([o.blob],o.file));if(CV.out&&CV.out.url)URL.revokeObjectURL(CV.out.url);o.url=URL.createObjectURL(o.blob);CV.out=o;CV.st=3;draw();burst();toast("✨ Fichier .booster créé")}catch(e){console.error(e);toast("Échec : "+e.message,1)}}
+async function toAtelier(){if(!CV.out)return;try{await IDB.put("pending-import",{blob:CV.out.blob,name:CV.out.file});location.href="creer-cartes.html?v=booster&import=1"}catch(e){toast("Import direct impossible : télécharge le fichier puis glisse-le dans l’Atelier.",1)}}
+VIEW=vConv;AFTER=()=>{outUI();tiltPack($("#cvpk"))};start();
