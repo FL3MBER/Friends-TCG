@@ -21,7 +21,7 @@ function earn(n,why){n=Math.round(n);if(!(n>0))return;S.coins+=n;if(why)logTx("e
 function gain(c,src){const nw=!S.own[c.id];S.own[c.id]=(S.own[c.id]||0)+1;ev("card",{c,nw,src});return nw}
 function giveItem(k,n=1){S.inv[k]=(S.inv[k]||0)+n}
 function useItem(k){if(!(S.inv[k]>0))return false;S.inv[k]--;return true}
-const coinsUI=()=>{const e=$("#coins");if(e)e.textContent="🪙 "+S.coins};
+const coinsUI=()=>{const e=$("#coins");if(e)e.textContent=fmtN(S.coins)};
 
 /* ---------- défis hebdomadaires ---------- */
 function weekStart(d=new Date()){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x}

@@ -3,7 +3,7 @@ function vDef(){const W=ensureWeek(),ready=defReady(),done=W.list.filter(x=>x.cl
 return`${backB()}<div class="shead q-def"><span class="shi">🏅</span><div><h2>Défis de la semaine</h2><small>Nouveaux défis dans <b id="dleft">${left(weekEnd()-Date.now())}</b> · lundi 0 h</small></div></div>
 <div class="dsum"><span><b>${done}</b>/${W.list.length} récupérés</span>${ready?`<button class="btn glow sm" onclick="claimAll()">Tout récupérer (${ready})</button>`:""}</div>
 ${W.list.length?`<div class="dlist">${W.list.map(dItem).join("")}</div>`:`<div class="empty"><div class="ic">🏅</div><h2>Aucun défi disponible</h2><p>Les défis dépendent de ton jeu : crée des cartes et un booster dans l’Atelier, de nouveaux défis s’ajouteront automatiquement.</p></div>`}
-<p class="dnote"><small>La progression est enregistrée sur cet appareil. Chaque récompense ne peut être récupérée qu’une fois.</small></p>`}
+<p class="dnote"><small>La progression est enregistrée sur ton compte. Chaque récompense ne peut être récupérée qu’une fois.</small></p>`}
 function dItem(x){const T=DEF[x.k],pc=Math.round(x.v/x.g*100),ok=x.v>=x.g;
 return`<div class="dc2 ${x.cl?"cl":ok?"ok":""}"><div class="dico">${T.ic}</div><div class="dbody"><b>${T.t}</b><small>${T.d(x.g,x.p)}</small><div class="dbar"><i style="width:${pc}%"></i><span>${fmtN(x.v)} / ${fmtN(x.g)}</span></div></div><div class="drew"><small>Récompense</small><b>${rText(T.r)}</b>${x.cl?`<span class="dok">✓ Récupéré</span>`:`<button class="btn ${ok?"glow sm":""}" ${ok?"":"disabled"} onclick="doClaim('${x.id}',this)">${ok?"Récupérer":"En cours"}</button>`}</div></div>`}
 function doClaim(id,el){if(el)el.disabled=true;const r=claim(id);if(!r)return draw();burst();coinsUI();draw();
